@@ -1,1 +1,94 @@
+# ============================================================
+# YOLOv8n Object Detection — Complete Python Script
+# Requirements: pip install ultralytics opencv-python
+# ============================================================
 
+from ultralytics import YOLO
+import cv2
+
+# ── 1. Load the model ──────────────────────────────────────
+model = YOLO("yolov8n.pt")  # Downloads automatically if not found locally
+# Or use your uploaded file:
+# model = YOLO("yolov8n__1_.pt")
+
+# ── 2. Inference on an image ───────────────────────────────
+def detect_image(image_path: str):
+    results = model(image_path)
+    for result in results:
+        result.show()                  # Display with bounding boxes
+        result.save("output.jpg")      # Save to file
+        boxes = result.boxes
+        print(f"Detected {len(boxes)} object(s):")
+        for box in boxes:
+            cls_id = int(box.cls[0])
+            label  = model.names[cls_id]
+            conf   = float(box.conf[0])
+            coords = box.xyxy[0].tolist()  # [x1, y1, x2, y2]
+            print(f"  {label}: {conf:.2%} confidence @ {coords}")
+
+# ── 3. Inference on a video ────────────────────────────────
+def detect_video(video_path: str, output_path: str = "output.mp4"):
+    cap = cv2.VideoCapture(video_path)
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    fps    = cap.get(cv2.CAP_PROP_FPS)
+    w      = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    h      = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    writer = cv2.VideoWriter(output_path, fourcc, fps, (w, h))
+
+    while cap.isOpened():
+        ret, frame = cap.read()
+        if not ret:
+            break
+        results = model(frame, verbose=False)
+        annotated = results[0].plot()   # Frame with bounding boxes drawn
+        writer.write(annotated)
+
+    cap.release()
+    writer.release()
+    print(f"Saved annotated video to {output_path}")
+
+# ── 4. Inference on a webcam (live) ────────────────────────
+def detect_webcam(camera_index: int = 0):
+    cap = cv2.VideoCapture(camera_index)
+    print("Press 'q' to quit.")
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        results = model(frame, verbose=False)
+        annotated = results[0].plot()
+        cv2.imshow("YOLOv8n Detection", annotated)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+    cap.release()
+    cv2.destroyAllWindows()
+
+# ── 5. Fine-tune / train on custom data ────────────────────
+def train_custom(data_yaml: str, epochs: int = 50):
+    """
+    data_yaml: path to your dataset config, e.g. "data/coco128.yaml"
+    """
+    results = model.train(
+        data=data_yaml,
+        epochs=epochs,
+        imgsz=640,
+        batch=16,
+        project="runs/train",
+        name="yolov8n_custom",
+    )
+    print("Training complete:", results)
+
+# ── 6. Export the model ────────────────────────────────────
+def export_model(format: str = "onnx"):
+    """Formats: onnx, torchscript, tflite, coreml, etc."""
+    model.export(format=format)
+    print(f"Model exported as {format}")
+
+# ── Entry point ────────────────────────────────────────────
+if __name__ == "__main__":
+    # Change these to your actual paths / use-case
+    detect_image("sample.jpg")      # Single image
+    # detect_video("sample.mp4")    # Video file
+    # detect_webcam(0)              # Live webcam
+    # train_custom("data.yaml")     # Custom training
+    # export_model("onnx")          # Export
