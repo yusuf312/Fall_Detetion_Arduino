@@ -9,7 +9,7 @@ A real-time fall detection system using a YOLO pretrained model and OpenCV, inte
 💻 Python backend + Arduino frontend
 📁 Dataset
 The model is trained using the Fall Detection Dataset from Kaggle:
-🔗 Fall Detection Dataset
+🔗 https://www.kaggle.com/datasets/uttejkumarkandagatla/fall-detection-dataset
 
 ⚙️ Installation & Setup
 Step 1: Clone the Repository
